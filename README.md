@@ -9,7 +9,7 @@ This .NET 8 class library is written in Visual Basic and can be used by VB.NET, 
 Install the .NET 8 SDK. Run these commands in a directory where you want to create a sample application.
 
 ```sh
-git clone --branch v1.0.0 https://github.com/GromfrogRyan/RevolutionAPI-DotNet.git
+git clone --branch v1.1.0 https://github.com/GromfrogRyan/RevolutionAPI-DotNet.git
 dotnet new console --language 'VB' --framework net8.0 --name Sample
 dotnet add Sample/Sample.vbproj reference RevolutionAPI-DotNet/src/RevolutionAPI.DotNet.vbproj
 ```
@@ -78,3 +78,18 @@ Run these commands from the repository root. The tests use an in-memory HTTP han
 dotnet run --project tests
 dotnet pack src --configuration Release
 ```
+
+## New Reads in v1.1.0
+
+| Method | Endpoint | Permission |
+| --- | --- | --- |
+| `ListCustomersAsync(page)` | `GET /v1/customers` | `customers` |
+| `ListStockLevelsAsync(page)` | `GET /v1/stock` | `stock` |
+| `ListOrdersAsync(page)` | `GET /v1/orders` | `orders` |
+| `ListPromotionsAsync(page)` | `GET /v1/promotions` | `promotions` |
+
+Ultimate includes these reads by default. Shop overrides still apply. Create a new scoped key for the permissions you need. Customers includes email and phone. Keep these values private. Orders return item summaries and an optional customer ID.
+
+Stock requires RevolutionInventory. Null available units means no known cap. Check the sold-out flag for the smallest pack and restart paging if the catalogue version changes. Promotions require RevolutionPromotions. Check the effective dates and qualifying items. Percentage values are in basis points and monetary values are in pence.
+
+[API reference and examples](https://api.revolutionpos.co.uk/docs) · [Postman collection](https://api.revolutionpos.co.uk/docs?download=postman)

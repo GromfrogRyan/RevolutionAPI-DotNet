@@ -57,6 +57,22 @@ Public NotInheritable Class RevolutionClient
         Return ListAsync(Of Recipe)("v1/recipes", page, cancellationToken)
     End Function
 
+    Public Function ListCustomersAsync(Optional page As Integer = 1, Optional cancellationToken As CancellationToken = Nothing) As Task(Of Page(Of Customer))
+        Return ListAsync(Of Customer)("v1/customers", page, cancellationToken)
+    End Function
+
+    Public Function ListStockLevelsAsync(Optional page As Integer = 1, Optional cancellationToken As CancellationToken = Nothing) As Task(Of Page(Of StockLevel))
+        Return ListAsync(Of StockLevel)("v1/stock", page, cancellationToken)
+    End Function
+
+    Public Function ListOrdersAsync(Optional page As Integer = 1, Optional cancellationToken As CancellationToken = Nothing) As Task(Of Page(Of Order))
+        Return ListAsync(Of Order)("v1/orders", page, cancellationToken)
+    End Function
+
+    Public Function ListPromotionsAsync(Optional page As Integer = 1, Optional cancellationToken As CancellationToken = Nothing) As Task(Of Page(Of Promotion))
+        Return ListAsync(Of Promotion)("v1/promotions", page, cancellationToken)
+    End Function
+
     Public Function SubmitEventAsync(id As String, type As String, data As Object,
                                      Optional cancellationToken As CancellationToken = Nothing) As Task(Of EventReceipt)
         If id Is Nothing OrElse Not EventToken.IsMatch(id) Then Throw New ArgumentException("Invalid event ID.", NameOf(id))

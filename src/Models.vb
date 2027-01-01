@@ -60,6 +60,95 @@ Public NotInheritable Class Transaction
     Public Property State As String
 End Class
 
+Public NotInheritable Class Customer
+    <JsonRequired>
+    Public Property Id As Long
+    <JsonRequired>
+    Public Property Name As String
+    <JsonRequired>
+    Public Property Email As String
+    <JsonRequired>
+    Public Property Phone As String
+    <JsonRequired>
+    Public Property UpdatedAt As String
+End Class
+
+Public NotInheritable Class StockLevel
+    <JsonRequired>
+    Public Property ProductId As Long
+    <JsonRequired>
+    Public Property Sku As String
+    <JsonRequired>
+    Public Property Name As String
+    <JsonRequired>
+    Public Property Tracked As Boolean
+    <JsonRequired>
+    Public Property AvailableUnits As Long?
+    <JsonRequired>
+    Public Property MinimumUnits As Long
+    <JsonRequired>
+    Public Property OutOfStock As Boolean
+End Class
+
+Public NotInheritable Class OrderItem
+    <JsonRequired>
+    Public Property ProductId As Long?
+    <JsonRequired>
+    Public Property Name As String
+    <JsonRequired>
+    Public Property Quantity As Long?
+End Class
+
+Public NotInheritable Class Order
+    <JsonRequired>
+    Public Property Id As Long
+    <JsonRequired>
+    Public Property Reference As String
+    <JsonRequired>
+    Public Property Source As String
+    <JsonRequired>
+    Public Property State As String
+    <JsonRequired>
+    Public Property CustomerId As Long?
+    <JsonRequired>
+    Public Property TotalPence As Long
+    <JsonRequired>
+    Public Property CreatedAt As String
+    <JsonRequired>
+    Public Property UpdatedAt As String
+    <JsonRequired>
+    Public Property Items As IReadOnlyList(Of OrderItem)
+End Class
+
+Public NotInheritable Class Promotion
+    <JsonRequired>
+    Public Property Id As Long
+    <JsonRequired>
+    Public Property Name As String
+    <JsonRequired>
+    Public Property Kind As String
+    <JsonRequired>
+    Public Property Value As Long
+    <JsonRequired>
+    Public Property Minimum As Long
+    <JsonRequired>
+    Public Property ProductId As Long?
+    <JsonRequired>
+    Public Property ClassificationId As Long?
+    <JsonRequired>
+    Public Property SellingOption As String
+    <JsonRequired>
+    Public Property StartsOn As String
+    <JsonRequired>
+    Public Property EndsOn As String
+    <JsonRequired>
+    Public Property Active As Boolean
+    <JsonRequired>
+    Public Property InEffect As Boolean
+    <JsonRequired>
+    Public Property UpdatedAt As String
+End Class
+
 Public NotInheritable Class Recipe
     <JsonRequired>
     Public Property Id As Long
