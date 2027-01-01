@@ -1,0 +1,131 @@
+Imports System.Net
+Imports System.Net.Http
+Imports System.Net.Http.Headers
+Imports System.Text.Encodings.Web
+Imports System.Text.Json
+Imports System.Text.RegularExpressions
+Imports System.Threading
+
+Public NotInheritable Class RevolutionClient
+    Implements IDisposable
+
+    Private Shared ReadOnly Origin As New Uri("https://api.revolutionpos.co.uk/")
+    Private Shared ReadOnly ResponseJson As New JsonSerializerOptions With {.PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower}
+    ' HQ allows 22 nested containers within data, plus the event envelope.
+    Private Shared ReadOnly EventJson As New JsonSerializerOptions With {
+        .MaxDepth = 23,
+        .Encoder = JavaScriptEncoder.Create(System.Text.Unicode.UnicodeRanges.All)
+    }
+    Private Shared ReadOnly EventToken As New Regex("\A[A-Za-z0-9_.:-]{1,80}\z")
+    Private ReadOnly Key As String
+    Private ReadOnly Http As HttpClient
+
+    Public Sub New(Optional key As String = Nothing, Optional timeout As TimeSpan? = Nothing)
+        Me.New(New SocketsHttpHandler With {
+            .AllowAutoRedirect = False,
+            .UseCookies = False,
+            .PooledConnectionLifetime = TimeSpan.FromMinutes(5)
+        }, key, timeout)
+    End Sub
+
+    Friend Sub New(handler As HttpMessageHandler, key As String, Optional timeout As TimeSpan? = Nothing)
+        If key IsNot Nothing AndAlso (key.Length = 0 OrElse key.Any(Function(c) AscW(c) < 33 OrElse AscW(c) > 126)) Then
+            Throw New ArgumentException("A key must contain only visible ASCII characters.", NameOf(key))
+        End If
+        If timeout.HasValue AndAlso timeout.Value <= TimeSpan.Zero Then Throw New ArgumentOutOfRangeException(NameOf(timeout))
+        Me.Key = key
+        Http = New HttpClient(handler) With {.BaseAddress = Origin, .Timeout = If(timeout, TimeSpan.FromSeconds(15))}
+    End Sub
+
+    Public Function GetStatusAsync(Optional cancellationToken As CancellationToken = Nothing) As Task(Of ServiceStatus)
+        Return SendAsync(Of ServiceStatus)("v1/status", Nothing, cancellationToken)
+    End Function
+
+    Public Function ListProductsAsync(Optional page As Integer = 1, Optional cancellationToken As CancellationToken = Nothing) As Task(Of Page(Of Product))
+        Return ListAsync(Of Product)("v1/products", page, cancellationToken)
+    End Function
+
+    Public Function ListSalesAsync(Optional page As Integer = 1, Optional cancellationToken As CancellationToken = Nothing) As Task(Of Page(Of SaleLine))
+        Return ListAsync(Of SaleLine)("v1/sales", page, cancellationToken)
+    End Function
+
+    Public Function ListTransactionsAsync(Optional page As Integer = 1, Optional cancellationToken As CancellationToken = Nothing) As Task(Of Page(Of Transaction))
+        Return ListAsync(Of Transaction)("v1/transactions", page, cancellationToken)
+    End Function
+
+    Public Function ListRecipesAsync(Optional page As Integer = 1, Optional cancellationToken As CancellationToken = Nothing) As Task(Of Page(Of Recipe))
+        Return ListAsync(Of Recipe)("v1/recipes", page, cancellationToken)
+    End Function
+
+    Public Function SubmitEventAsync(id As String, type As String, data As Object,
+                                     Optional cancellationToken As CancellationToken = Nothing) As Task(Of EventReceipt)
+        If id Is Nothing OrElse Not EventToken.IsMatch(id) Then Throw New ArgumentException("Invalid event ID.", NameOf(id))
+        If type Is Nothing OrElse Not EventToken.IsMatch(type) Then Throw New ArgumentException("Invalid event type.", NameOf(type))
+        Dim body As Byte()
+        Try
+            body = JsonSerializer.SerializeToUtf8Bytes(New With {.id = id, .type = type, .data = data}, EventJson)
+            If body.Length > 16384 Then Throw New ArgumentException("Event exceeds 16,384 bytes.", NameOf(data))
+            ' Check the final representation too, including values supplied by custom converters.
+            Using document = JsonDocument.Parse(body, New JsonDocumentOptions With {.MaxDepth = EventJson.MaxDepth})
+                Dim kind = document.RootElement.GetProperty("data").ValueKind
+                If kind <> JsonValueKind.Object AndAlso kind <> JsonValueKind.Array Then
+                    Throw New ArgumentException("Event data must be an object or array.", NameOf(data))
+                End If
+            End Using
+        Catch ex As JsonException
+            Throw New ArgumentException("Event data must be valid JSON with at most 22 levels of arrays or objects.", NameOf(data))
+        End Try
+        Return SendAsync(Of EventReceipt)("v1/webhooks", body, cancellationToken)
+    End Function
+
+    Private Async Function ListAsync(Of T As Class)(path As String, page As Integer, token As CancellationToken) As Task(Of Page(Of T))
+        If page < 1 OrElse page > 100000 Then Throw New ArgumentOutOfRangeException(NameOf(page))
+        Dim result = Await SendAsync(Of Page(Of T))($"{path}?page={page}", Nothing, token).ConfigureAwait(False)
+        If result.PageNumber <> page OrElse result.Data Is Nothing OrElse result.Data.Count > 50 OrElse result.Data.Any(Function(item) item Is Nothing) Then
+            Throw New JsonException("Invalid RevolutionAPI page.")
+        End If
+        Return result
+    End Function
+
+    Private Async Function SendAsync(Of T As Class)(path As String, body As Byte(), token As CancellationToken) As Task(Of T)
+        Using request As New HttpRequestMessage(If(body Is Nothing, HttpMethod.Get, HttpMethod.Post), path)
+            request.Headers.Accept.Add(New MediaTypeWithQualityHeaderValue("application/json"))
+            If path <> "v1/status" Then
+                If Key Is Nothing Then Throw New InvalidOperationException("This operation requires a shop key.")
+                request.Headers.Authorization = New AuthenticationHeaderValue("Bearer", Key)
+            End If
+            If body IsNot Nothing Then
+                request.Content = New ByteArrayContent(body)
+                request.Content.Headers.ContentType = New MediaTypeHeaderValue("application/json")
+            End If
+
+            Using response = Await Http.SendAsync(request, token).ConfigureAwait(False)
+                Dim bytes = Await response.Content.ReadAsByteArrayAsync(token).ConfigureAwait(False)
+                If response.StatusCode <> HttpStatusCode.OK AndAlso Not (body IsNot Nothing AndAlso response.StatusCode = HttpStatusCode.Accepted) Then
+                    Throw New RevolutionException(response.StatusCode, bytes, response.Headers.RetryAfter?.Delta)
+                End If
+
+                Dim result As T
+                Try
+                    result = JsonSerializer.Deserialize(Of T)(bytes, ResponseJson)
+                Catch ex As JsonException
+                    Throw New JsonException("Invalid RevolutionAPI response.")
+                End Try
+                If result Is Nothing Then Throw New JsonException("Missing RevolutionAPI response.")
+                Dim receipt = TryCast(result, EventReceipt)
+                If receipt IsNot Nothing AndAlso receipt.Status <> If(response.StatusCode = HttpStatusCode.Accepted, "received", "duplicate") Then
+                    Throw New JsonException("Invalid webhook receipt.")
+                End If
+                Dim status = TryCast(result, ServiceStatus)
+                If status IsNot Nothing AndAlso (status.Service <> "RevolutionAPI" OrElse status.Version <> 1) Then
+                    Throw New JsonException("Invalid service status.")
+                End If
+                Return result
+            End Using
+        End Using
+    End Function
+
+    Public Sub Dispose() Implements IDisposable.Dispose
+        Http.Dispose()
+    End Sub
+End Class

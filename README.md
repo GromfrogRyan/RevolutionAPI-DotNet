@@ -1,0 +1,80 @@
+# RevolutionAPI for .NET
+
+[API Documentation](https://api.revolutionpos.co.uk/docs) · [OpenAPI Contract](https://api.revolutionpos.co.uk/openapi.json) · [GitHub Releases](https://github.com/GromfrogRyan/RevolutionAPI-DotNet/releases)
+
+This .NET 8 class library is written in Visual Basic and can be used by VB.NET, C# and F# applications. The example uses VB.NET. It uses the .NET runtime libraries and has no external dependencies.
+
+## Quick Start
+
+Install the .NET 8 SDK. Run these commands in a directory where you want to create a sample application.
+
+```sh
+git clone --branch v1.0.0 https://github.com/GromfrogRyan/RevolutionAPI-DotNet.git
+dotnet new console --language 'VB' --framework net8.0 --name Sample
+dotnet add Sample/Sample.vbproj reference RevolutionAPI-DotNet/src/RevolutionAPI.DotNet.vbproj
+```
+
+In **HQ → Integrations → RevolutionAPI**, issue a key for your shop with **Read Products** selected. Load it privately into the `REVOLUTION_KEY` environment variable. Keep keys out of source files and logs. This call reads your shop’s published products and uses one request from its allowance.
+
+Replace `Sample/Program.vb` with the following code and run `dotnet run --project Sample`.
+
+```vbnet
+Imports RevolutionAPI.DotNet
+
+Module Program
+    Sub Main()
+        RunAsync().GetAwaiter().GetResult()
+    End Sub
+
+    Private Async Function RunAsync() As Task
+        Dim key = Environment.GetEnvironmentVariable("REVOLUTION_KEY")
+        If String.IsNullOrWhiteSpace(key) Then Throw New InvalidOperationException("Missing REVOLUTION_KEY.")
+        Using api As New RevolutionClient(key)
+            Dim products = Await api.ListProductsAsync(1)
+            For Each item In products.Data
+                Console.WriteLine($"{item.Name}   £{item.PricePence / 100D:F2}")
+            Next
+        End Using
+    End Function
+End Module
+```
+
+## API Calls
+
+| Method | HTTP Operation | Shop Permission |
+| --- | --- | --- |
+| `GetStatusAsync()` | GET /v1/status | Public |
+| `ListProductsAsync(page)` | GET /v1/products | Read Products (`products`) |
+| `ListSalesAsync(page)` | GET /v1/sales | Read Sales (`sales`) |
+| `ListTransactionsAsync(page)` | GET /v1/transactions | Read Transactions (`transactions`) |
+| `ListRecipesAsync(page)` | GET /v1/recipes | Read Recipes (`recipes`) |
+| `SubmitEventAsync(id, type, data)` | POST /v1/webhooks | Submit to Inbox (`incoming`) |
+
+Reuse one client per key and dispose of it when finished. For service checks you can use `New RevolutionClient()`. Status calls always omit the key.
+
+Lists start at page 1 and return up to 50 items in `Data`. While `More` is true, request `PageNumber + 1` up to page 100000. Restart a product import if `Version` changes between pages. Money is in pence. A missing historical `NetPence` is unknown. Ingredient quantities are decimals.
+
+## Submit an Event
+
+For event delivery use a key with **Submit to Inbox** selected. This optional call delivers a real event to your shop’s inbox. A matching published workflow can act on it. Use a unique ID for each new event and keep that ID when retrying.
+
+```vbnet
+Dim receipt = Await api.SubmitEventAsync("stock-01", "stock.checked", New With {.sku = "BREAD", .count = 12})
+```
+
+An event ID and type each accept 1–80 letters A–Z or a–z, digits, dots, dashes, underscores and colons. Send a JSON object or array as data. Each path through `data` may contain up to 22 arrays or objects, including the root of `data`. The entire JSON request must fit in 16,384 UTF-8 bytes. `Status` is `received` for a new event or `duplicate` for one already recorded.
+
+## Errors and Timeouts
+
+Catch `RevolutionException` to inspect `StatusCode`, `ErrorCode` and `RetryAfter`. Check your key on 401, check its permissions and plan on 403, and wait for the supplied delay on 429. The client uses HTTPS, rejects redirects and makes no application-level retries. Network failures raise `HttpRequestException`. Timeouts and cancellations raise `OperationCanceledException`. Invalid JSON raises `JsonException`.
+
+The second constructor argument accepts a positive `TimeSpan`, defaulting to 15 seconds. Each method takes an optional final `CancellationToken`.
+
+## Test Locally
+
+Run these commands from the repository root. The tests use an in-memory HTTP handler and require no shop key.
+
+```sh
+dotnet run --project tests
+dotnet pack src --configuration Release
+```
