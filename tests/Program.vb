@@ -135,6 +135,19 @@ Module Program
             Check(redirect.StatusCode.GetValueOrDefault() = HttpStatusCode.Redirect)
             mock.Expect("/v1/sales?page=1", "{""data"":[],""page"":1}")
             Await Throws(Of JsonException)(Function() api.ListSalesAsync())
+            mock.Expect("/v1/categories?fields=id%2Cname&page=2", "{""total"":0}")
+            Dim query = New Dictionary(Of String, String) From {{"fields", "id,name"}, {"page", "2"}}
+            Dim response = Await api.CallApiAsync("GET", "categories", query)
+            Check(response("total").GetValue(Of Integer)() = 0)
+            mock.Expect("/v1/sandbox/customers", "{""id"":4}", 201)
+            Await api.CallApiAsync("POST", "sandbox/customers", Nothing, New With {.name = "Alice"}, "customer-041")
+            mock.Expect("/v1/sandbox/customers/4", "{""id"":4}")
+            Await api.CallApiAsync("PATCH", "sandbox/customers/4", Nothing, New With {.name = "Alice"}, "customer-041")
+            Await Throws(Of ArgumentException)(Function() api.CallApiAsync("GET", "../products"))
+            Await Throws(Of ArgumentException)(Function() api.CallApiAsync("GET", "https://example.com"))
+            Await Throws(Of ArgumentException)(Function() api.CallApiAsync("POST", "customers", Nothing, New Object()))
+            Await Throws(Of ArgumentException)(Function() api.CallApiAsync("PATCH", "customers/4", Nothing, New Object(), "abc12345" & vbLf & "Bad: value"))
+
             Await Throws(Of ArgumentOutOfRangeException)(Function() api.ListProductsAsync(0))
             Await Throws(Of ArgumentOutOfRangeException)(Function() api.ListSalesAsync(100001))
             Await Throws(Of ArgumentException)(Function() api.SubmitEventAsync("bad id", "test", New Object()))
@@ -185,10 +198,15 @@ Friend Class LocalHandler
         If Done Then Throw New Exception("Unexpected HTTP call.")
         Dim expected = Calls.Dequeue()
         Dim post = expected.Path = "/v1/webhooks"
+        Dim write = expected.Path.StartsWith("/v1/sandbox/")
         If request.RequestUri.AbsoluteUri <> "https://api.revolutionpos.co.uk" & expected.Path OrElse
-           request.Method <> If(post, HttpMethod.Post, HttpMethod.Get) OrElse
+           request.Method <> If(write, If(expected.Path.EndsWith("/4"), HttpMethod.Patch, HttpMethod.Post), If(post, HttpMethod.Post, HttpMethod.Get)) OrElse
            request.Headers.Authorization?.ToString() <> If(expected.Path = "/v1/status", Nothing, "Bearer mock-key") Then
             Throw New Exception("Unexpected request.")
+        End If
+        If write Then
+            If request.Headers.GetValues("Idempotency-Key").Single() <> "customer-041" OrElse
+                Await request.Content.ReadAsStringAsync(token) <> "{""name"":""Alice""}" Then Throw New Exception("Invalid write.")
         End If
         If post Then
             Using json = JsonDocument.Parse(Await request.Content.ReadAsByteArrayAsync(token))

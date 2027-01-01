@@ -9,7 +9,7 @@ This .NET 8 class library is written in Visual Basic and can be used by VB.NET, 
 Install the .NET 8 SDK. Run these commands in a directory where you want to create a sample application.
 
 ```sh
-git clone --branch v1.2.0 https://github.com/GromfrogRyan/RevolutionAPI-DotNet.git
+git clone --branch v1.3.0 https://github.com/GromfrogRyan/RevolutionAPI-DotNet.git
 dotnet new console --language 'VB' --framework net8.0 --name Sample
 dotnet add Sample/Sample.vbproj reference RevolutionAPI-DotNet/src/RevolutionAPI.DotNet.vbproj
 ```
@@ -38,6 +38,23 @@ Module Program
     End Function
 End Module
 ```
+
+## Query Categories and Try a Sandbox Write
+
+Reuse the authenticated client above with the categories and sandbox permissions. The first call reads real category IDs and names with pagination totals. The second creates a fictional customer in the key's sandbox. To use sample data throughout, change `categories` to `sandbox/categories` in the first call.
+
+```vb
+Dim query = New System.Collections.Generic.Dictionary(Of String, String) From {
+    {"fields", "id,name"}, {"meta", "true"}
+}
+Dim categories = Await api.CallApiAsync("GET", "categories", query)
+Dim created = Await api.CallApiAsync("POST", "sandbox/customers", Nothing,
+    New With {.name = "Example"}, "customer-041")
+```
+
+Pass a path relative to `/v1/`, such as `products/42`. GET accepts unencoded query values. Use `page` and `per_page` to paginate, `sort` with `order` for sorting and comma-separated `fields` or `ids` to select records. For products, `include=stock,images,promotions` needs the corresponding permissions on live data. The response preserves the full JSON envelope. See the [operation list](sdk.json) and [API documentation](https://api.revolutionpos.co.uk/docs) for supported parameters.
+
+For POST and PATCH, leave the query empty and send a JSON object. Give each new write a unique `Idempotency-Key` of 8–100 ASCII letters, digits or `._:-`. Retry the same path and method with the same key and identical JSON bytes. Reusing the key for a different request returns HTTP 409. The JSON limit is 128 KiB, or 3 MiB for image uploads including base64. Quotes require no idempotency key. Keep using the event helper for incoming events.
 
 ## API Calls
 

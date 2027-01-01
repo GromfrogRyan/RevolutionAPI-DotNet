@@ -147,6 +147,47 @@ Public NotInheritable Class RevolutionClient
         Return GetAsync(Of Promotion)("v1/promotions", id, Function(row) row.Id, cancellationToken)
     End Function
 
+    ' Use a path relative to v1 to retrieve the full response, including metadata.
+    Public Function CallApiAsync(method As String, resource As String,
+        Optional query As IReadOnlyDictionary(Of String, String) = Nothing, Optional body As Object = Nothing,
+        Optional idempotencyKey As String = Nothing, Optional cancellationToken As CancellationToken = Nothing
+    ) As Task(Of System.Text.Json.Nodes.JsonObject)
+        If resource Is Nothing OrElse Not Regex.IsMatch(resource, "\A(?:sandbox/)?[a-z][a-z0-9-]*(?:/[1-9][0-9]{0,18})?\z") OrElse
+            (resource = "status" AndAlso (method <> "GET" OrElse (query IsNot Nothing AndAlso query.Count > 0))) Then
+            Throw New ArgumentException("Invalid relative API resource.", NameOf(resource))
+        End If
+        Dim path = New StringBuilder("v1/").Append(resource)
+        If query IsNot Nothing Then
+            Dim separator = "?"
+            For Each entry In query
+                If entry.Key Is Nothing OrElse Not Regex.IsMatch(entry.Key, "\A[a-z][a-z0-9_]*\z") OrElse entry.Value Is Nothing Then
+                    Throw New ArgumentException("Invalid query parameter.", NameOf(query))
+                End If
+                path.Append(separator).Append(entry.Key).Append("=").Append(Uri.EscapeDataString(entry.Value))
+                separator = "&"
+            Next
+        End If
+        Dim payload As Byte() = Nothing
+        If method = "GET" Then
+            If body IsNot Nothing OrElse idempotencyKey IsNot Nothing Then Throw New ArgumentException("GET takes query parameters only.")
+        ElseIf method = "POST" OrElse method = "PATCH" Then
+            If query IsNot Nothing AndAlso query.Count > 0 Then Throw New ArgumentException("Only GET accepts query parameters.", NameOf(query))
+            Dim target = If(resource.StartsWith("sandbox/", StringComparison.Ordinal), resource.Substring(8), resource)
+            If (target <> "quote" OrElse idempotencyKey IsNot Nothing) AndAlso
+               Not Regex.IsMatch(If(idempotencyKey, ""), "\A[A-Za-z0-9_.:-]{8,100}\z") Then
+                Throw New ArgumentException("Supply an idempotency key for writes.", NameOf(idempotencyKey))
+            End If
+            payload = JsonSerializer.SerializeToUtf8Bytes(body, EventJson)
+            If payload.Length > If(target = "images", 3145728, 131072) Then Throw New ArgumentException("Request exceeds the body limit.", NameOf(body))
+            Using parsed = JsonDocument.Parse(payload)
+                If parsed.RootElement.ValueKind <> JsonValueKind.Object Then Throw New ArgumentException("Expected a JSON object.", NameOf(body))
+            End Using
+        Else
+            Throw New ArgumentException("Unsupported method.", NameOf(method))
+        End If
+        Return SendAsync(Of System.Text.Json.Nodes.JsonObject)(path.ToString(), payload, cancellationToken, New HttpMethod(method), idempotencyKey)
+    End Function
+
     Public Function SubmitEventAsync(id As String, type As String, data As Object,
                                      Optional cancellationToken As CancellationToken = Nothing) As Task(Of EventReceipt)
         If id Is Nothing OrElse Not EventToken.IsMatch(id) Then Throw New ArgumentException("Invalid event ID.", NameOf(id))
@@ -196,8 +237,10 @@ Public NotInheritable Class RevolutionClient
         Return result
     End Function
 
-    Private Async Function SendAsync(Of T As Class)(path As String, body As Byte(), token As CancellationToken) As Task(Of T)
-        Using request As New HttpRequestMessage(If(body Is Nothing, HttpMethod.Get, HttpMethod.Post), path)
+    Private Async Function SendAsync(Of T As Class)(path As String, body As Byte(), token As CancellationToken,
+        Optional method As HttpMethod = Nothing, Optional idempotencyKey As String = Nothing) As Task(Of T)
+        Using request As New HttpRequestMessage(If(method, If(body Is Nothing, HttpMethod.Get, HttpMethod.Post)), path)
+            If idempotencyKey IsNot Nothing Then request.Headers.Add("Idempotency-Key", idempotencyKey)
             request.Headers.Accept.Add(New MediaTypeWithQualityHeaderValue("application/json"))
             If path <> "v1/status" Then
                 If Key Is Nothing Then Throw New InvalidOperationException("This operation requires a shop key.")
@@ -210,7 +253,7 @@ Public NotInheritable Class RevolutionClient
 
             Using response = Await Http.SendAsync(request, token).ConfigureAwait(False)
                 Dim bytes = Await response.Content.ReadAsByteArrayAsync(token).ConfigureAwait(False)
-                If response.StatusCode <> HttpStatusCode.OK AndAlso Not (body IsNot Nothing AndAlso response.StatusCode = HttpStatusCode.Accepted) Then
+                If response.StatusCode <> HttpStatusCode.OK AndAlso Not (body IsNot Nothing AndAlso (response.StatusCode = HttpStatusCode.Accepted OrElse response.StatusCode = HttpStatusCode.Created)) Then
                     Throw New RevolutionException(response.StatusCode, bytes, response.Headers.RetryAfter?.Delta)
                 End If
 
