@@ -7,6 +7,7 @@
     <IsPackable>false</IsPackable>
   </PropertyGroup>
   <ItemGroup>
+    <None Update="records.json" CopyToOutputDirectory="PreserveNewest" />
     <ProjectReference Include="../src/RevolutionAPI.DotNet.vbproj" />
   </ItemGroup>
 </Project>

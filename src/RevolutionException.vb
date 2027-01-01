@@ -18,7 +18,7 @@ Public NotInheritable Class RevolutionException
                    json.RootElement.TryGetProperty("error", code) AndAlso code.ValueKind = JsonValueKind.String Then
                     Select Case code.GetString()
                         Case "https_required", "invalid_key", "access_disabled", "scope_required", "not_found",
-                             "invalid_page", "rate_limited", "temporarily_unavailable", "expected_json_up_to_16kb", "invalid_event"
+                             "invalid_page", "invalid_filter", "rate_limited", "temporarily_unavailable", "expected_json_up_to_16kb", "invalid_event"
                             ErrorCode = code.GetString()
                     End Select
                 End If

@@ -9,7 +9,7 @@ This .NET 8 class library is written in Visual Basic and can be used by VB.NET, 
 Install the .NET 8 SDK. Run these commands in a directory where you want to create a sample application.
 
 ```sh
-git clone --branch v1.1.0 https://github.com/GromfrogRyan/RevolutionAPI-DotNet.git
+git clone --branch v1.2.0 https://github.com/GromfrogRyan/RevolutionAPI-DotNet.git
 dotnet new console --language 'VB' --framework net8.0 --name Sample
 dotnet add Sample/Sample.vbproj reference RevolutionAPI-DotNet/src/RevolutionAPI.DotNet.vbproj
 ```
@@ -45,14 +45,55 @@ End Module
 | --- | --- | --- |
 | `GetStatusAsync()` | GET /v1/status | Public |
 | `ListProductsAsync(page)` | GET /v1/products | Read Products (`products`) |
+| `GetProductAsync(id)` | GET /v1/products/{id} | Read Products (`products`) |
 | `ListSalesAsync(page)` | GET /v1/sales | Read Sales (`sales`) |
+| `GetSaleAsync(id)` | GET /v1/sales/{id} | Read Sales (`sales`) |
 | `ListTransactionsAsync(page)` | GET /v1/transactions | Read Transactions (`transactions`) |
+| `GetTransactionAsync(id)` | GET /v1/transactions/{id} | Read Transactions (`transactions`) |
 | `ListRecipesAsync(page)` | GET /v1/recipes | Read Recipes (`recipes`) |
+| `GetRecipeAsync(id)` | GET /v1/recipes/{id} | Read Recipes (`recipes`) |
+| `ListCustomersAsync(page)` | GET /v1/customers | Read Customers (`customers`) |
+| `GetCustomerAsync(id)` | GET /v1/customers/{id} | Read Customers (`customers`) |
+| `ListStockLevelsAsync(page)` | GET /v1/stock | Read Stock (`stock`) |
+| `GetStockLevelAsync(id)` | GET /v1/stock/{id} | Read Stock (`stock`) |
+| `ListOrdersAsync(page)` | GET /v1/orders | Read Orders (`orders`) |
+| `GetOrderAsync(id)` | GET /v1/orders/{id} | Read Orders (`orders`) |
+| `ListPromotionsAsync(page)` | GET /v1/promotions | Read Promotions (`promotions`) |
+| `GetPromotionAsync(id)` | GET /v1/promotions/{id} | Read Promotions (`promotions`) |
 | `SubmitEventAsync(id, type, data)` | POST /v1/webhooks | Submit to Inbox (`incoming`) |
 
 Reuse one client per key and dispose of it when finished. For service checks you can use `New RevolutionClient()`. Status calls always omit the key.
 
 Lists start at page 1 and return up to 50 items in `Data`. While `More` is true, request `PageNumber + 1` up to page 100000. Restart a product import if `Version` changes between pages. Money is in pence. A missing historical `NetPence` is unknown. Ingredient quantities are decimals.
+
+## Find a Record or Filter a List
+
+Each lookup takes a positive integer ID. Use the product ID to look up a stock level. Read the record from `Data` and the optional catalogue version from `Version`. A 404 means the record was unavailable to this shop.
+
+All eight list methods also accept an `IReadOnlyDictionary(Of String, String)` after the page number. Supply plain values and the SDK handles UTF-8 encoding. Pass the same filters on each subsequent page. Keep `page` outside the filters. Use `per_page` to request 1–50 records. Use `true` or `false` for Boolean fields. Unsupported filters return HTTP 422 with `invalid_filter`. Check the [API documentation](https://api.revolutionpos.co.uk/docs) for fields and values accepted by each endpoint.
+
+Use these calls with the client from Quick Start. Replace the sample values with ones from your shop. The last call also needs **Read Stock** and RevolutionInventory.
+
+```vbnet
+Dim filters As New Dictionary(Of String, String) From {
+    {"q", "Flat White"},
+    {"sku", "COFFEE-FW"},
+    {"classification_id", "3"},
+    {"min_price_pence", "100"}
+}
+Dim matches = Await api.ListProductsAsync(1, filters)
+If matches.Data.Count > 0 Then
+    Dim product = Await api.GetProductAsync(matches.Data(0).Id)
+    Console.WriteLine(product.Data.Name)
+End If
+Dim soldOut = Await api.ListStockLevelsAsync(1, New Dictionary(Of String, String) From {{"out_of_stock", "true"}})
+```
+
+Product results now include published selling options, modifiers, channels and photo IDs when available. Missing allergen codes mean the declaration is unknown. Sale and order lines can include pack quantities. Additional fields are optional so clients can also read earlier responses.
+
+Ultimate includes customer, stock, order and promotion reads by default. Shop overrides still apply. Grant each key only the permissions it needs. Keep contact details and customer searches private.
+
+Stock levels can have no known cap. In that case available units are null. Check the sold-out flag for the smallest pack and restart paging if the catalogue version changes. Promotions require RevolutionPromotions. Check the effective dates and qualifying items. Percentage values are in basis points and monetary values are in pence.
 
 ## Submit an Event
 
@@ -78,18 +119,5 @@ Run these commands from the repository root. The tests use an in-memory HTTP han
 dotnet run --project tests
 dotnet pack src --configuration Release
 ```
-
-## New Reads in v1.1.0
-
-| Method | Endpoint | Permission |
-| --- | --- | --- |
-| `ListCustomersAsync(page)` | `GET /v1/customers` | `customers` |
-| `ListStockLevelsAsync(page)` | `GET /v1/stock` | `stock` |
-| `ListOrdersAsync(page)` | `GET /v1/orders` | `orders` |
-| `ListPromotionsAsync(page)` | `GET /v1/promotions` | `promotions` |
-
-Ultimate includes these reads by default. Shop overrides still apply. Create a new scoped key for the permissions you need. Customers includes email and phone. Keep these values private. Orders return item summaries and an optional customer ID.
-
-Stock requires RevolutionInventory. Null available units means no known cap. Check the sold-out flag for the smallest pack and restart paging if the catalogue version changes. Promotions require RevolutionPromotions. Check the effective dates and qualifying items. Percentage values are in basis points and monetary values are in pence.
 
 [API reference and examples](https://api.revolutionpos.co.uk/docs) · [Postman collection](https://api.revolutionpos.co.uk/docs?download=postman)

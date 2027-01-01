@@ -1,4 +1,6 @@
+Imports System.Globalization
 Imports System.Net
+Imports System.Text
 Imports System.Net.Http
 Imports System.Net.Http.Headers
 Imports System.Text.Encodings.Web
@@ -45,32 +47,104 @@ Public NotInheritable Class RevolutionClient
         Return ListAsync(Of Product)("v1/products", page, cancellationToken)
     End Function
 
+    Public Function ListProductsAsync(Of TFilters As IReadOnlyDictionary(Of String, String))(
+        page As Integer, filters As TFilters, Optional cancellationToken As CancellationToken = Nothing) As Task(Of Page(Of Product))
+        Return ListAsync(Of Product)("v1/products", page, cancellationToken, filters)
+    End Function
+
+    Public Function GetProductAsync(id As Long, Optional cancellationToken As CancellationToken = Nothing) As Task(Of Item(Of Product))
+        Return GetAsync(Of Product)("v1/products", id, Function(row) row.Id, cancellationToken)
+    End Function
+
     Public Function ListSalesAsync(Optional page As Integer = 1, Optional cancellationToken As CancellationToken = Nothing) As Task(Of Page(Of SaleLine))
         Return ListAsync(Of SaleLine)("v1/sales", page, cancellationToken)
+    End Function
+
+    Public Function ListSalesAsync(Of TFilters As IReadOnlyDictionary(Of String, String))(
+        page As Integer, filters As TFilters, Optional cancellationToken As CancellationToken = Nothing) As Task(Of Page(Of SaleLine))
+        Return ListAsync(Of SaleLine)("v1/sales", page, cancellationToken, filters)
+    End Function
+
+    Public Function GetSaleAsync(id As Long, Optional cancellationToken As CancellationToken = Nothing) As Task(Of Item(Of SaleLine))
+        Return GetAsync(Of SaleLine)("v1/sales", id, Function(row) row.Id, cancellationToken)
     End Function
 
     Public Function ListTransactionsAsync(Optional page As Integer = 1, Optional cancellationToken As CancellationToken = Nothing) As Task(Of Page(Of Transaction))
         Return ListAsync(Of Transaction)("v1/transactions", page, cancellationToken)
     End Function
 
+    Public Function ListTransactionsAsync(Of TFilters As IReadOnlyDictionary(Of String, String))(
+        page As Integer, filters As TFilters, Optional cancellationToken As CancellationToken = Nothing) As Task(Of Page(Of Transaction))
+        Return ListAsync(Of Transaction)("v1/transactions", page, cancellationToken, filters)
+    End Function
+
+    Public Function GetTransactionAsync(id As Long, Optional cancellationToken As CancellationToken = Nothing) As Task(Of Item(Of Transaction))
+        Return GetAsync(Of Transaction)("v1/transactions", id, Function(row) row.Id, cancellationToken)
+    End Function
+
     Public Function ListRecipesAsync(Optional page As Integer = 1, Optional cancellationToken As CancellationToken = Nothing) As Task(Of Page(Of Recipe))
         Return ListAsync(Of Recipe)("v1/recipes", page, cancellationToken)
+    End Function
+
+    Public Function ListRecipesAsync(Of TFilters As IReadOnlyDictionary(Of String, String))(
+        page As Integer, filters As TFilters, Optional cancellationToken As CancellationToken = Nothing) As Task(Of Page(Of Recipe))
+        Return ListAsync(Of Recipe)("v1/recipes", page, cancellationToken, filters)
+    End Function
+
+    Public Function GetRecipeAsync(id As Long, Optional cancellationToken As CancellationToken = Nothing) As Task(Of Item(Of Recipe))
+        Return GetAsync(Of Recipe)("v1/recipes", id, Function(row) row.Id, cancellationToken)
     End Function
 
     Public Function ListCustomersAsync(Optional page As Integer = 1, Optional cancellationToken As CancellationToken = Nothing) As Task(Of Page(Of Customer))
         Return ListAsync(Of Customer)("v1/customers", page, cancellationToken)
     End Function
 
+    Public Function ListCustomersAsync(Of TFilters As IReadOnlyDictionary(Of String, String))(
+        page As Integer, filters As TFilters, Optional cancellationToken As CancellationToken = Nothing) As Task(Of Page(Of Customer))
+        Return ListAsync(Of Customer)("v1/customers", page, cancellationToken, filters)
+    End Function
+
+    Public Function GetCustomerAsync(id As Long, Optional cancellationToken As CancellationToken = Nothing) As Task(Of Item(Of Customer))
+        Return GetAsync(Of Customer)("v1/customers", id, Function(row) row.Id, cancellationToken)
+    End Function
+
     Public Function ListStockLevelsAsync(Optional page As Integer = 1, Optional cancellationToken As CancellationToken = Nothing) As Task(Of Page(Of StockLevel))
         Return ListAsync(Of StockLevel)("v1/stock", page, cancellationToken)
+    End Function
+
+    Public Function ListStockLevelsAsync(Of TFilters As IReadOnlyDictionary(Of String, String))(
+        page As Integer, filters As TFilters, Optional cancellationToken As CancellationToken = Nothing) As Task(Of Page(Of StockLevel))
+        Return ListAsync(Of StockLevel)("v1/stock", page, cancellationToken, filters)
+    End Function
+
+    Public Function GetStockLevelAsync(id As Long, Optional cancellationToken As CancellationToken = Nothing) As Task(Of Item(Of StockLevel))
+        Return GetAsync(Of StockLevel)("v1/stock", id, Function(row) row.ProductId, cancellationToken)
     End Function
 
     Public Function ListOrdersAsync(Optional page As Integer = 1, Optional cancellationToken As CancellationToken = Nothing) As Task(Of Page(Of Order))
         Return ListAsync(Of Order)("v1/orders", page, cancellationToken)
     End Function
 
+    Public Function ListOrdersAsync(Of TFilters As IReadOnlyDictionary(Of String, String))(
+        page As Integer, filters As TFilters, Optional cancellationToken As CancellationToken = Nothing) As Task(Of Page(Of Order))
+        Return ListAsync(Of Order)("v1/orders", page, cancellationToken, filters)
+    End Function
+
+    Public Function GetOrderAsync(id As Long, Optional cancellationToken As CancellationToken = Nothing) As Task(Of Item(Of Order))
+        Return GetAsync(Of Order)("v1/orders", id, Function(row) row.Id, cancellationToken)
+    End Function
+
     Public Function ListPromotionsAsync(Optional page As Integer = 1, Optional cancellationToken As CancellationToken = Nothing) As Task(Of Page(Of Promotion))
         Return ListAsync(Of Promotion)("v1/promotions", page, cancellationToken)
+    End Function
+
+    Public Function ListPromotionsAsync(Of TFilters As IReadOnlyDictionary(Of String, String))(
+        page As Integer, filters As TFilters, Optional cancellationToken As CancellationToken = Nothing) As Task(Of Page(Of Promotion))
+        Return ListAsync(Of Promotion)("v1/promotions", page, cancellationToken, filters)
+    End Function
+
+    Public Function GetPromotionAsync(id As Long, Optional cancellationToken As CancellationToken = Nothing) As Task(Of Item(Of Promotion))
+        Return GetAsync(Of Promotion)("v1/promotions", id, Function(row) row.Id, cancellationToken)
     End Function
 
     Public Function SubmitEventAsync(id As String, type As String, data As Object,
@@ -94,9 +168,28 @@ Public NotInheritable Class RevolutionClient
         Return SendAsync(Of EventReceipt)("v1/webhooks", body, cancellationToken)
     End Function
 
-    Private Async Function ListAsync(Of T As Class)(path As String, page As Integer, token As CancellationToken) As Task(Of Page(Of T))
+    Private Async Function GetAsync(Of T As Class)(path As String, id As Long, recordId As Func(Of T, Long),
+                                                    token As CancellationToken) As Task(Of Item(Of T))
+        If id <= 0 Then Throw New ArgumentOutOfRangeException(NameOf(id))
+        Dim result = Await SendAsync(Of Item(Of T))(path & "/" & id.ToString(CultureInfo.InvariantCulture), Nothing, token).ConfigureAwait(False)
+        If result.Data Is Nothing OrElse recordId(result.Data) <> id Then Throw New JsonException("Invalid RevolutionAPI record.")
+        Return result
+    End Function
+
+    Private Async Function ListAsync(Of T As Class)(path As String, page As Integer, token As CancellationToken,
+        Optional filters As IReadOnlyDictionary(Of String, String) = Nothing) As Task(Of Page(Of T))
         If page < 1 OrElse page > 100000 Then Throw New ArgumentOutOfRangeException(NameOf(page))
-        Dim result = Await SendAsync(Of Page(Of T))($"{path}?page={page}", Nothing, token).ConfigureAwait(False)
+        Dim query = New StringBuilder(path).Append("?page=").Append(page.ToString(CultureInfo.InvariantCulture))
+        If filters IsNot Nothing Then
+            For Each entry In filters
+                If entry.Key Is Nothing OrElse Not Regex.IsMatch(entry.Key, "\A[a-zA-Z][a-zA-Z0-9_]*\z") OrElse
+                   entry.Key.Equals("page", StringComparison.OrdinalIgnoreCase) OrElse entry.Value Is Nothing Then
+                    Throw New ArgumentException("Invalid filter. Supply page separately.", NameOf(filters))
+                End If
+                query.Append("&").Append(Uri.EscapeDataString(entry.Key)).Append("=").Append(Uri.EscapeDataString(entry.Value))
+            Next
+        End If
+        Dim result = Await SendAsync(Of Page(Of T))(query.ToString(), Nothing, token).ConfigureAwait(False)
         If result.PageNumber <> page OrElse result.Data Is Nothing OrElse result.Data.Count > 50 OrElse result.Data.Any(Function(item) item Is Nothing) Then
             Throw New JsonException("Invalid RevolutionAPI page.")
         End If

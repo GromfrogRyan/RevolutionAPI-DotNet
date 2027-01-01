@@ -4,7 +4,7 @@
     <OptionStrict>On</OptionStrict>
     <OptionExplicit>On</OptionExplicit>
     <RootNamespace>RevolutionAPI.DotNet</RootNamespace>
-    <Version>1.1.0</Version>
+    <Version>1.2.0</Version>
     <Description>Shop-scoped RevolutionAPI v1 client for .NET</Description>
     <RepositoryUrl>https://github.com/GromfrogRyan/RevolutionAPI-DotNet</RepositoryUrl>
     <PackageReadmeFile>README.md</PackageReadmeFile>

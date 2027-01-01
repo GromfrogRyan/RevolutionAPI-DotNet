@@ -1,0 +1,171 @@
+{
+  "products": {
+    "data": {
+      "id": 42,
+      "name": "Flat White",
+      "sku": "COFFEE-FW",
+      "revision": 2,
+      "classification": "Hot Drinks",
+      "price_pence": 245,
+      "vat_basis_points": 2000,
+      "description": "Espresso with steamed milk",
+      "classification_id": 7,
+      "channels": [
+        "pos",
+        "menu"
+      ],
+      "selling_options": [
+        {
+          "code": "each",
+          "type": "each",
+          "units": 1,
+          "label": "Each",
+          "price_pence": 245,
+          "scan_code": "001"
+        }
+      ],
+      "modifiers": [
+        {
+          "id": "oat",
+          "name": "Oat milk",
+          "kind": "Substitution",
+          "charge_pence": 30,
+          "allergens": [
+            "gluten"
+          ],
+          "choice": {
+            "name": "Milk",
+            "min": 1,
+            "max": 1
+          },
+          "default": true
+        }
+      ],
+      "photo_ids": [
+        2
+      ],
+      "contains_codes": null,
+      "may_contain_codes": [
+        "gluten"
+      ]
+    },
+    "version": 3
+  },
+  "sales": {
+    "data": {
+      "id": 88,
+      "reference": "TR-0810-00010001",
+      "sold_at": "2026-10-08 11:23:05",
+      "sku": "COFFEE-FW",
+      "name": "Flat White",
+      "quantity": 2,
+      "gross_pence": 490,
+      "net_pence": 408,
+      "order_id": 37,
+      "selling_unit": "each",
+      "total_units": 2
+    }
+  },
+  "transactions": {
+    "data": {
+      "id": 37,
+      "reference": "TR-0810-00010001",
+      "total_pence": 490,
+      "created_at": "2026-10-08 11:23:05",
+      "method": "cash",
+      "tip_pence": 0,
+      "state": "paid",
+      "cash_pence": 490,
+      "card_pence": null
+    }
+  },
+  "recipes": {
+    "data": {
+      "id": 4,
+      "name": "Flat White",
+      "revision": 2,
+      "updated_at": "2026-10-08 07:12:00",
+      "ingredients": [
+        {
+          "recipe_id": 4,
+          "name": "Coffee",
+          "quantity": "18.000",
+          "unit": "g",
+          "ingredient_id": 7,
+          "position": 0
+        },
+        {
+          "recipe_id": 4,
+          "name": "Milk",
+          "quantity": "125.000",
+          "unit": "ml"
+        }
+      ]
+    }
+  },
+  "customers": {
+    "data": {
+      "id": 32,
+      "name": "Example Customer",
+      "email": "customer@example.com",
+      "phone": "+44 1632 960123",
+      "updated_at": "2026-10-08 10:21:00",
+      "created_at": "2026-10-01 09:00:00"
+    }
+  },
+  "stock": {
+    "data": {
+      "product_id": 24,
+      "sku": "COFFEE-FW",
+      "name": "Flat White",
+      "tracked": true,
+      "available_units": 6,
+      "minimum_units": 1,
+      "out_of_stock": false,
+      "low_stock": false,
+      "low_stock_threshold": 0
+    },
+    "version": 7
+  },
+  "orders": {
+    "data": {
+      "id": 88,
+      "reference": "TR-0810-00010001",
+      "source": "pos",
+      "state": "ready",
+      "customer_id": 32,
+      "total_pence": 490,
+      "created_at": "2026-10-08 11:23:05",
+      "updated_at": "2026-10-08 11:25:00",
+      "items": [
+        {
+          "product_id": 24,
+          "name": "Flat White",
+          "quantity": 2,
+          "sku": "COFFEE-FW",
+          "line_pence": 490
+        }
+      ],
+      "item_count": 2
+    }
+  },
+  "promotions": {
+    "data": {
+      "id": 18,
+      "name": "Autumn Coffee",
+      "kind": "percent",
+      "value": 1250,
+      "minimum": 1,
+      "product_id": 24,
+      "classification_id": null,
+      "selling_option": null,
+      "starts_on": "2026-10-01",
+      "ends_on": "2026-10-31",
+      "active": true,
+      "in_effect": true,
+      "updated_at": "2026-10-01 08:00:00",
+      "show_on_menu": false,
+      "show_on_shelf": true
+    }
+  }
+}
